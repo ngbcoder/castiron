@@ -36,6 +36,9 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('Zone'), findsOneWidget);
+
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpAndSettle();
       });
     }
   }

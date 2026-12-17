@@ -797,7 +797,7 @@ class _HouseholdScreenState extends ConsumerState<HouseholdScreen> {
                               ref
                                   .read(themeModeProvider.notifier)
                                   .setThemeMode(mode);
-CastironHaptics.checkboxToggle();
+                              CastironHaptics.checkboxToggle();
                             },
                           ),
                           const SizedBox(height: 8),

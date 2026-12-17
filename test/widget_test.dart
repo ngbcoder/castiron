@@ -24,7 +24,7 @@ void main() {
     await tester.tap(find.text('Skip for now (Local Only)'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Recipe Box'), findsOneWidget);
+    expect(find.text('Recipes'), findsOneWidget);
     expect(find.text('No recipes yet'), findsOneWidget);
     expect(find.text('Add recipe'), findsOneWidget);
   });
