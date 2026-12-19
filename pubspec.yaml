@@ -2,7 +2,7 @@ name: castiron
 description: "An opinionated Flutter app starter."
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 
-version: 1.0.0+1
+version: 1.0.4+2
 
 environment:
   sdk: ">=3.14.0 <4.0.0"

@@ -31,15 +31,15 @@ milestones and sub-milestones. Keep this file up to date after every commit.
 - [x] Generate legacy launcher PNGs from `logos/castiron-icon.svg` for all densities
 - [x] Generate adaptive foreground PNGs from `logos/castiron-glyph-dark.svg`
 - [x] Add adaptive icon definition + background color and wire into `AndroidManifest.xml`
-- [ ] Replace text placeholders in HTML mockups with supplied logos
-- [ ] Generate 512px Play Store icon and feature graphic at launch
+- [x] Replace text placeholders in HTML mockups with supplied logos (`palette.html` lockup header, `mainscreen.html` wordmark header + app icon avatar, via relative `<img src="logos/...">`)
+- [x] Generate 512px Play Store icon and feature graphic (`store/icon-512.png` from `castiron-icon.svg`; `store/feature-graphic.png` 1024×500 lockup on Warm Cream)
 
 ### 0.4 Distribution & CI
 - [x] Signed release workflow on `v*` tags + manual runs (`.github/workflows/release.yml`)
 - [x] Env-based release signing in `build.gradle.kts`, debug-signing fallback for local builds
 - [x] Obtainium-compatible GitHub Release APK assets (tagged releases; rolling `latest` pre-release for manual runs)
 - [x] Living `README.md` (status, Obtainium install, build, releasing/secrets docs)
-- [ ] Add `CASTIRON_*` signing secrets to the GitHub repo (maintainer action; required before first tagged release)
+- [x] Add signing secrets to the GitHub repo (`PLATED_*` names kept — existing secrets from 2026-12-15; the `CASTIRON_*` rename broke v1.0.1/v1.0.2 and was reverted in `e548621`; README local-build env vars aligned to `PLATED_*`)
 - [ ] Cut first tagged release and verify the Obtainium update flow end-to-end
 
 ---

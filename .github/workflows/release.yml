@@ -26,6 +26,18 @@ jobs:
           flutter-version: '3.50.2'
           cache: true
 
+      # Obtainium compares APK versionCode, so forgetting to bump pubspec
+      # silently breaks updates. Fail fast if the tag and version disagree.
+      - name: Verify tag matches pubspec version
+        if: github.ref_type == 'tag'
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          pubspec="$(grep -E '^version:' pubspec.yaml | awk '{print $2}' | cut -d+ -f1)"
+          if [ "$tag" != "$pubspec" ]; then
+            echo "::error title=Version mismatch::Tag is ${GITHUB_REF_NAME} but pubspec.yaml version is $pubspec. Bump version: in pubspec.yaml before tagging."
+            exit 1
+          fi
+
       - name: Check signing secrets
         env:
           PLATED_KEYSTORE_BASE64: ${{ secrets.PLATED_KEYSTORE_BASE64 }}

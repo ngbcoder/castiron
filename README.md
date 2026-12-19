@@ -100,8 +100,8 @@ keytool -genkey -v -keystore castiron-release.jks -storetype JKS \
    GitHub Release with per-ABI APKs attached (e.g. `castiron-v0.2.0-arm64-v8a.apk`,
    `castiron-v0.2.0-armeabi-v7a.apk`, `castiron-v0.2.0-x86_64.apk`).
 
-For a local signed build, set `CASTIRON_KEYSTORE_FILE`,
-`CASTIRON_KEYSTORE_PASSWORD`, `CASTIRON_KEY_ALIAS`, and `CASTIRON_KEY_PASSWORD`
+For a local signed build, set `PLATED_KEYSTORE_FILE`,
+`PLATED_KEYSTORE_PASSWORD`, `PLATED_KEY_ALIAS`, and `PLATED_KEY_PASSWORD`
 in your shell environment, then run `flutter build apk --release`.
 Setting only some of them fails fast with an explanatory error.
 
@@ -130,6 +130,7 @@ lib/main.dart             App entrypoint (MaterialApp root + home page)
 lib/data/                 Drift tables, DAOs, AppDatabase (+ generated code)
 assets/fonts/             Bundled Fraunces / Plus Jakarta Sans variable fonts
 logos/                    User-supplied brand artwork (source for icons)
+store/                    Play Store assets (icon-512.png, feature-graphic.png)
 test/widget_test.dart     Smoke test
 test/fixtures/paprika/    Sample .paprikarecipes export for parser tests
 palette.html              M3 Expressive spec sheet (static)

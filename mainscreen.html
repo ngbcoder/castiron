@@ -43,6 +43,13 @@
     margin-bottom: 40px;
   }
 
+  .brand-wordmark {
+    display: block;
+    height: 30px;
+    width: auto;
+    margin-bottom: 12px;
+  }
+
   .eyebrow {
     display: inline-block;
     font-size: 0.72rem;
@@ -135,16 +142,11 @@
     margin: 2px 0 0;
   }
 
-  .avatar {
+  .avatar-img {
     width: 40px;
     height: 40px;
-    border-radius: 50%;
-    background: var(--sage);
-    color: #fff;
-    display: grid;
-    place-items: center;
-    font-weight: 700;
-    font-size: 0.85rem;
+    flex: none;
+    border-radius: 11px;
   }
 
   .search-row {
@@ -427,6 +429,7 @@
 
   <header>
     <div>
+      <img class="brand-wordmark" src="logos/castiron-wordmark.svg" alt="castiron." width="480" height="130">
       <span class="eyebrow">UI mockup · Recipe Box</span>
       <h1>Recipe Box</h1>
       <p>The default Recipes destination — searchable catalog, cookbooks, a peeking
@@ -453,7 +456,7 @@
           <div class="label">Your kitchen</div>
           <h2>Recipe Box</h2>
         </div>
-        <div class="avatar">JD</div>
+        <img class="avatar-img" src="logos/castiron-icon.svg" alt="Castiron app icon" width="512" height="512">
       </div>
 
       <div class="search-row">
