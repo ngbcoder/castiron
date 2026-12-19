@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 
 import '../../data/database_provider.dart';
 import '../../theme/app_motion.dart';
+import 'ocr_import_screen.dart';
 import 'paprika_importer.dart';
 import 'recipe_text_parser.dart';
 import 'web_clipper.dart';
@@ -146,6 +147,14 @@ class _RecipeImportSheetState extends ConsumerState<RecipeImportSheet> {
         });
       }
     }
+  }
+
+  Future<void> _importFromPhoto() async {
+    final navigator = Navigator.of(context);
+    navigator.pop(); // Close sheet; the OCR screen imports/reports itself.
+    await navigator.push(
+      MaterialPageRoute<void>(builder: (_) => const OcrImportScreen()),
+    );
   }
 
   Future<void> _importFromClipboard() async {
@@ -466,7 +475,10 @@ class _RecipeImportSheetState extends ConsumerState<RecipeImportSheet> {
         24,
         24,
         24,
-        MediaQuery.of(context).viewInsets.bottom + 24,
+        // viewInsets = keyboard; viewPadding = system nav bar clearance.
+        MediaQuery.of(context).viewInsets.bottom +
+            MediaQuery.of(context).viewPadding.bottom +
+            24,
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -487,7 +499,7 @@ class _RecipeImportSheetState extends ConsumerState<RecipeImportSheet> {
           ),
           const SizedBox(height: 8),
           Text(
-            'Import Paprika files, batch import files, clip from web URLs, or import from clipboard.',
+            'Import Paprika files, clip from web URLs, photograph a printed recipe, or import from clipboard.',
             style: theme.textTheme.bodyMedium?.copyWith(
               color: scheme.onSurfaceVariant,
             ),
@@ -566,6 +578,29 @@ class _RecipeImportSheetState extends ConsumerState<RecipeImportSheet> {
                 side: BorderSide(color: scheme.outlineVariant),
               ),
               onTap: _showWebUrlDialog,
+            ),
+            const SizedBox(height: 12),
+            ListTile(
+              leading: Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: scheme.primaryContainer,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(
+                  Icons.document_scanner_outlined,
+                  color: scheme.onPrimaryContainer,
+                ),
+              ),
+              title: const Text('Import from Photo (OCR)'),
+              subtitle: const Text(
+                'Photograph a printed recipe, read on-device',
+              ),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+                side: BorderSide(color: scheme.outlineVariant),
+              ),
+              onTap: _importFromPhoto,
             ),
             const SizedBox(height: 12),
             ListTile(

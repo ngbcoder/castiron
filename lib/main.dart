@@ -10,12 +10,17 @@ import 'package:receive_sharing_intent/receive_sharing_intent.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'data/database_provider.dart';
 import 'data/update_checker.dart';
 import 'features/importer/import_dialog.dart';
+import 'features/importer/ocr_service.dart';
+import 'features/importer/paprika_importer.dart';
+import 'features/importer/recipe_text_parser.dart';
 import 'features/sync/auth_service.dart';
 import 'features/sync/invite_link.dart';
 import 'features/sync/sync_onboarding_screen.dart';
 import 'shell/app_shell.dart';
+import 'theme/app_motion.dart';
 import 'theme/theme_provider.dart';
 
 void main() => runApp(const ProviderScope(child: App()));
@@ -117,14 +122,130 @@ class _InviteLinkGateState extends ConsumerState<InviteLinkGate> {
       }
       if (file.type == SharedMediaType.image ||
           file.type == SharedMediaType.file) {
-        await _showDialog(
-          'Image received',
-          'Recipe photo import (on-device OCR) arrives in a later '
-              'update — this image has not been saved.',
-        );
+        await _handleSharedImage(file.path);
         return;
       }
     }
+  }
+
+  /// Shared photo: OCR it on-device, parse it like clipboard text, and
+  /// offer import. Unparsable output is offered as copyable text instead of
+  /// being discarded.
+  Future<void> _handleSharedImage(String path) async {
+    if (!mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => const AlertDialog(
+        content: Row(
+          children: [
+            CircularProgressIndicator(),
+            SizedBox(width: 16),
+            Text('Reading text from photo…'),
+          ],
+        ),
+      ),
+    );
+
+    String recognized = '';
+    Object? error;
+    try {
+      recognized = await const OcrService().recognizeText(path);
+    } catch (e) {
+      error = e;
+    }
+    if (!mounted) return;
+    Navigator.of(context).pop(); // Progress dialog.
+
+    final draft = recognized.isEmpty
+        ? null
+        : RecipeTextParser.parseText(
+            recognized,
+            description: 'Imported via on-device OCR',
+          );
+
+    if (draft == null) {
+      await showDialog<void>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('No recipe read from that photo'),
+          content: Text(
+            error != null
+                ? 'OCR failed: $error'
+                : recognized.isEmpty
+                ? 'No readable text was found in that photo.'
+                : 'Text was read, but it did not parse as a recipe:\n\n'
+                      '${recognized.length > 300 ? '${recognized.substring(0, 300)}…' : recognized}',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: const Text('Not now'),
+            ),
+            if (recognized.isNotEmpty)
+              TextButton(
+                onPressed: () async {
+                  Navigator.of(dialogContext).pop();
+                  await Clipboard.setData(ClipboardData(text: recognized));
+                  if (mounted) showRecipeImportSheet(context);
+                },
+                child: const Text('Copy text'),
+              ),
+          ],
+        ),
+      );
+      return;
+    }
+
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Import recipe from photo?'),
+        content: Text(
+          '"${draft.name}"\n\n'
+          '${draft.ingredients.length} ingredients · '
+          '${draft.instructions.length} steps\n\n'
+          'Text was read on-device with OCR — review the details after '
+          'importing.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('Not now'),
+          ),
+          FilledButton(
+            onPressed: () async {
+              Navigator.of(dialogContext).pop();
+              try {
+                await PaprikaImporter().importToDatabase(
+                  db: ref.read(databaseProvider),
+                  householdId: ref.read(currentHouseholdIdProvider),
+                  paprikaRecipes: [draft.toPaprikaRecipe(sourceUrl: 'ocr')],
+                );
+                CastironHaptics.checkboxToggle();
+                messenger.showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      'Successfully imported "${draft.name}" from photo!',
+                    ),
+                    behavior: SnackBarBehavior.floating,
+                  ),
+                );
+              } catch (e) {
+                messenger.showSnackBar(
+                  SnackBar(
+                    content: Text('Import failed: $e'),
+                    behavior: SnackBarBehavior.floating,
+                  ),
+                );
+              }
+            },
+            child: const Text('Import'),
+          ),
+        ],
+      ),
+    );
   }
 
   Future<void> _showSharedUrlDialog(String url) async {

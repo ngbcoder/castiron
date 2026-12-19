@@ -2,7 +2,11 @@ import 'recipe_schema.dart';
 
 class RecipeTextParser {
   /// Parses arbitrary plain text (clipboard, web share, OCR) into a [RecipeDraft].
-  static RecipeDraft? parseText(String text, {String? sourceUrl}) {
+  static RecipeDraft? parseText(
+    String text, {
+    String? sourceUrl,
+    String description = 'Imported via clipboard / text parser',
+  }) {
     final lines = text
         .split('\n')
         .map((l) => l.trim())
@@ -132,7 +136,7 @@ class RecipeTextParser {
 
     final payload = {
       'name': name,
-      'description': 'Imported via clipboard / text parser',
+      'description': description,
       'prepTimeMinutes': prepMinutes,
       'cookTimeMinutes': cookMinutes,
       'servings': servings,

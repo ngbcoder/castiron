@@ -34,7 +34,9 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen> {
           Positioned(
             left: 0,
             right: 0,
-            bottom: 32,
+            // Clear the system navigation bar (gesture pill or 3-button)
+            // instead of a fixed offset that slides underneath it.
+            bottom: 16 + MediaQuery.of(context).viewPadding.bottom,
             child: Center(
               child: Container(
                 padding: const EdgeInsets.symmetric(
