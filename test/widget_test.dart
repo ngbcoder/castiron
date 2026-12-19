@@ -6,7 +6,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   setUp(() {
-    SharedPreferences.setMockInitialValues({});
+    SharedPreferences.setMockInitialValues({
+      'castiron_onboarding_complete': false,
+      'castiron_permission_gate_done': true,
+    });
   });
 
   testWidgets('shows onboarding and navigates to Recipe Box on skip', (

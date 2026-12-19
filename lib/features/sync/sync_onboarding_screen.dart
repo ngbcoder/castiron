@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../shell/app_shell.dart';
 import '../../theme/app_motion.dart';
+import '../onboarding/permission_gate.dart';
 import 'auth_screen.dart';
 import 'auth_service.dart';
 import 'sync_config.dart';
@@ -107,6 +108,20 @@ class _SyncOnboardingScreenState extends ConsumerState<SyncOnboardingScreen> {
     await prefs.setBool('castiron_onboarding_complete', true);
   }
 
+  /// Continues past onboarding: straight to the kitchen when the permission
+  /// gate was already actioned, otherwise through the permission gate first.
+  Future<void> _goToKitchen() async {
+    final prefs = await SharedPreferences.getInstance();
+    final gateDone = prefs.getBool('castiron_permission_gate_done') == true;
+    if (mounted) {
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(
+          builder: (_) => gateDone ? const AppShell() : const PermissionGate(),
+        ),
+      );
+    }
+  }
+
   Future<void> _saveAndContinue() async {
     final input = _urlController.text.trim();
     if (input.isNotEmpty) {
@@ -114,12 +129,7 @@ class _SyncOnboardingScreenState extends ConsumerState<SyncOnboardingScreen> {
     }
     await _markOnboardingComplete();
     CastironHaptics.checkboxToggle();
-
-    if (mounted) {
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (context) => const AppShell()),
-      );
-    }
+    await _goToKitchen();
   }
 
   @override
@@ -306,13 +316,7 @@ class _SyncOnboardingScreenState extends ConsumerState<SyncOnboardingScreen> {
                     child: TextButton(
                       onPressed: () async {
                         await _markOnboardingComplete();
-                        if (context.mounted) {
-                          Navigator.of(context).pushReplacement(
-                            MaterialPageRoute(
-                              builder: (context) => const AppShell(),
-                            ),
-                          );
-                        }
+                        await _goToKitchen();
                       },
                       child: const Text('Skip for now (Local Only)'),
                     ),
