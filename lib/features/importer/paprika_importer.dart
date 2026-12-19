@@ -10,6 +10,8 @@ import 'package:uuid/uuid.dart';
 import '../../data/app_database.dart';
 import '../../data/tables.dart';
 import '../recipe_box/recipe_sections.dart';
+import 'recipe_schema.dart';
+import 'recipe_text_parser.dart';
 
 /// Parsed recipe data extracted from Paprika format.
 class PaprikaRecipe {
@@ -219,14 +221,58 @@ class PaprikaImporter {
     }
   }
 
-  /// Parse binary bytes of a `.paprikarecipes` (ZIP) or `.paprikarecipe` (GZip or raw JSON) file.
+  /// Parse binary bytes of a `.paprikarecipes` (ZIP) or `.paprikarecipe`
+  /// (GZip or raw JSON) file, a plain-text/Markdown recipe (`.txt`/`.md`),
+  /// or a JSON recipe file (strict Castiron schema, or generic
+  /// name/ingredients/instructions exports).
   List<PaprikaRecipe> parseFileBytes(List<int> bytes, String fileName) {
     final lowerName = fileName.toLowerCase();
+    if (lowerName.endsWith('.txt') ||
+        lowerName.endsWith('.md') ||
+        lowerName.endsWith('.markdown')) {
+      return parseTextFileBytes(bytes, fileName);
+    }
+    if (lowerName.endsWith('.json')) {
+      final schemaRecipe = _tryParseSchemaJson(bytes, fileName);
+      if (schemaRecipe != null) return [schemaRecipe];
+    }
     if (lowerName.endsWith('.paprikarecipes') || _isZip(bytes)) {
       return parseZipArchive(bytes);
     } else {
       final recipe = parseSingleRecipeBytes(bytes);
       return recipe != null ? [recipe] : [];
+    }
+  }
+
+  /// Plain-text/Markdown recipe files go through the on-device local text
+  /// parser (shared with clipboard and OCR imports).
+  List<PaprikaRecipe> parseTextFileBytes(List<int> bytes, String fileName) {
+    try {
+      var text = utf8.decode(bytes);
+      if (text.startsWith('\uFEFF')) text = text.substring(1);
+      final draft = RecipeTextParser.parseText(
+        text,
+        description: 'Imported from a text file',
+      );
+      return draft == null ? [] : [draft.toPaprikaRecipe(sourceUrl: fileName)];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  /// Strict Castiron recipe-schema JSON (ingredients/instructions as
+  /// validated objects). Returns null when the payload is not that shape,
+  /// leaving generic/Paprika JSON handling to [parseSingleRecipeBytes].
+  PaprikaRecipe? _tryParseSchemaJson(List<int> bytes, String fileName) {
+    try {
+      var text = utf8.decode(bytes);
+      if (text.startsWith('\uFEFF')) text = text.substring(1);
+      final decoded = json.decode(text);
+      if (decoded is! Map) return null;
+      return RecipeDraft.fromJson(decoded.cast<String, dynamic>())
+          .toPaprikaRecipe(sourceUrl: fileName);
+    } catch (_) {
+      return null;
     }
   }
 
@@ -280,20 +326,22 @@ class PaprikaImporter {
     final notes = (jsonMap['notes'] as String?)?.trim();
     final nutritionalInfo = (jsonMap['nutritional_info'] as String?)?.trim();
 
-    final ingredientsRaw = jsonMap['ingredients'] as String?;
-    final ingredients = parseLines(ingredientsRaw);
+    // Paprika stores these as newline-delimited strings; generic JSON
+    // exports use arrays (of strings or step/ingredient objects).
+    final ingredients = _linesFromValue(jsonMap['ingredients']);
 
-    final directionsRaw = jsonMap['directions'] as String?;
-    // Canonicalise any `--- Heading ---` section lines Paprika exports
-    // carry, and drop bare separator lines.
-    final directions = canonicalInstructionLines(parseLines(directionsRaw));
+    final directions = canonicalInstructionLines(
+      _linesFromValue(
+        jsonMap['directions'] ?? jsonMap['instructions'] ?? jsonMap['steps'],
+      ),
+    );
 
     final prepMinutes = parseTimeMinutes(
-      jsonMap['prep_minutes'],
+      jsonMap['prep_minutes'] ?? jsonMap['prepTimeMinutes'],
       jsonMap['prep_time'] as String?,
     );
     final cookMinutes = parseTimeMinutes(
-      jsonMap['cook_minutes'],
+      jsonMap['cook_minutes'] ?? jsonMap['cookTimeMinutes'],
       jsonMap['cook_time'] as String?,
     );
     final servings = parseServings(
@@ -343,6 +391,29 @@ class PaprikaImporter {
       categories: categories,
       photoData: photoData,
     );
+  }
+
+  /// Lines from a Paprika newline string or a generic JSON array of
+  /// strings/objects (objects read their text/raw/name/line field).
+  List<String> _linesFromValue(dynamic value) {
+    if (value is String) return parseLines(value);
+    if (value is List) {
+      return value
+          .map((entry) {
+            if (entry is Map) {
+              final text =
+                  entry['text'] ??
+                  entry['raw'] ??
+                  entry['name'] ??
+                  entry['line'];
+              return text?.toString().trim() ?? '';
+            }
+            return entry.toString().trim();
+          })
+          .where((line) => line.isNotEmpty)
+          .toList();
+    }
+    return const [];
   }
 
   List<String> parseLines(String? text) {

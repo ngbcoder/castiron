@@ -1,7 +1,8 @@
 import 'package:flutter/painting.dart';
 
-/// Culinary seed palette from design.md, used as the fallback when system
-/// dynamic color is unavailable.
+/// Culinary seed palette from design.md — the app's default palette.
+/// Android Monet dynamic color only replaces it when explicitly enabled
+/// in Settings.
 abstract final class CastironColors {
   /// High-priority primary CTAs ("Start Cook Mode", "Add to Grocery").
   static const Color tomato = Color(0xFFC84B31);

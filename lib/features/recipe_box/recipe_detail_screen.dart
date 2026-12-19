@@ -267,7 +267,7 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
                           ? Icons.favorite
                           : Icons.favorite_border,
                       color: recipe.isFavorite
-                          ? Colors.redAccent
+                          ? Theme.of(context).colorScheme.primary
                           : Colors.white,
                     ),
                     onPressed: () => _toggleFavorite(recipe),

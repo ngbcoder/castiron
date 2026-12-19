@@ -7,6 +7,7 @@ import '../../data/app_database.dart';
 import '../../data/database_provider.dart';
 import '../../data/tables.dart';
 import '../../theme/app_motion.dart';
+import '../../theme/palette.dart';
 import 'barcode_scanner_screen.dart';
 import 'pantry_service.dart';
 
@@ -370,11 +371,11 @@ class _PantryScreenState extends ConsumerState<PantryScreen> {
     final days = daysUntilExpiry(item.expirationDate);
     final (ringColor, ringValue) = switch (freshness) {
       Freshness.fresh => (
-        const Color(0xFF4A7C59),
+        CastironColors.sage,
         ((days ?? 14) / 14).clamp(0.08, 1.0),
       ),
       Freshness.soon => (
-        const Color(0xFFE89D25),
+        CastironColors.saffron,
         ((days ?? 0) / 14).clamp(0.08, 1.0),
       ),
       Freshness.expired => (Theme.of(context).colorScheme.error, 1.0),

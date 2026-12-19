@@ -90,8 +90,12 @@ class CookModeSteps {
     return ingredientLines.where((line) {
       final canonical = FuzzyDuplicates.canonicalIngredientName(line);
       if (canonical.isEmpty) return false;
-      final canonicalTokens = canonical.split(' ').toSet();
-      return canonicalTokens.every(stepTokens.contains);
+      final canonicalTokens = canonical.split(' ');
+      if (canonicalTokens.every(stepTokens.contains)) return true;
+      // Head-token match (#83): steps usually name the head ingredient
+      // only — "add the sugar" must resolve "granulated sugar", "add oil"
+      // must resolve "olive oil". The head is the last canonical token.
+      return stepTokens.contains(canonicalTokens.last);
     }).toList();
   }
 

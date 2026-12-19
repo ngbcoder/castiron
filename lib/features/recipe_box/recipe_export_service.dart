@@ -151,7 +151,7 @@ class RecipeExportService {
             ))
             .get();
     final buffer = StringBuffer();
-    buffer.writeln('PLATED GROCERY LIST');
+    buffer.writeln('CASTIRON GROCERY LIST');
     buffer.writeln('=' * 20);
 
     final byAisle = <String, List<GroceryItem>>{};

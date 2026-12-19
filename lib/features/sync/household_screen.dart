@@ -874,7 +874,7 @@ class _HouseholdScreenState extends ConsumerState<HouseholdScreen> {
                                         : Icons.cloud_done_outlined,
                                     color: pendingCount > 0
                                         ? scheme.tertiary
-                                        : Colors.green,
+                                        : scheme.secondary,
                                   ),
                                   const SizedBox(width: 12),
                                   Expanded(

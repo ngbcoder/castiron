@@ -273,4 +273,92 @@ void main() {
       expect(await File(photoPath!).readAsBytes(), jpegBytes);
     });
   });
+
+  group('Other recipe files', () {
+    test('parses a plain-text recipe file', () {
+      const text = '''
+Garlic Butter Pasta
+Ingredients
+200 g spaghetti
+3 cloves garlic
+2 tbsp butter
+Directions
+Boil the pasta in salted water.
+Melt the butter, add garlic, and toss.
+''';
+      final recipes = importer.parseFileBytes(utf8.encode(text), 'pasta.txt');
+
+      expect(recipes, hasLength(1));
+      expect(recipes.first.name, 'Garlic Butter Pasta');
+      expect(recipes.first.ingredients, contains('200 g spaghetti'));
+      expect(recipes.first.directions.join(' '), contains('Boil the pasta'));
+      expect(recipes.first.sourceUrl, 'pasta.txt');
+    });
+
+    test('parses a Markdown recipe file', () {
+      const text = '''
+# Lemon Rice
+## Ingredients
+- 1 cup rice
+- 1 lemon, juiced
+## Directions
+- Cook the rice.
+- Stir in the lemon juice.
+''';
+      final recipes = importer.parseFileBytes(utf8.encode(text), 'rice.md');
+
+      expect(recipes, hasLength(1));
+      expect(recipes.first.name, 'Lemon Rice');
+      expect(recipes.first.ingredients, contains('1 cup rice'));
+    });
+
+    test('parses generic JSON with list ingredients/instructions', () {
+      final jsonText = json.encode({
+        'name': 'Tomato Soup',
+        'prepTimeMinutes': 10,
+        'cookTimeMinutes': 25,
+        'servings': 4,
+        'ingredients': ['400 g tomatoes', '1 onion'],
+        'instructions': ['Chop the onion.', 'Simmer everything.'],
+      });
+      final recipes = importer.parseFileBytes(
+        utf8.encode(jsonText),
+        'soup.json',
+      );
+
+      expect(recipes, hasLength(1));
+      expect(recipes.first.name, 'Tomato Soup');
+      expect(recipes.first.prepMinutes, 10);
+      expect(recipes.first.cookMinutes, 25);
+      expect(recipes.first.ingredients, ['400 g tomatoes', '1 onion']);
+      expect(recipes.first.directions, [
+        'Chop the onion.',
+        'Simmer everything.',
+      ]);
+    });
+
+    test('parses strict schema JSON (object ingredients/steps)', () {
+      final jsonText = json.encode({
+        'name': 'Schema Soup',
+        'prepTimeMinutes': 5,
+        'cookTimeMinutes': 15,
+        'servings': 2,
+        'ingredients': [
+          {'raw': '1 cup water', 'name': 'water'},
+        ],
+        'instructions': [
+          {'stepNumber': 1, 'text': 'Boil the water.'},
+        ],
+      });
+      final recipes = importer.parseFileBytes(
+        utf8.encode(jsonText),
+        'schema.json',
+      );
+
+      expect(recipes, hasLength(1));
+      expect(recipes.first.name, 'Schema Soup');
+      expect(recipes.first.ingredients, ['1 cup water']);
+      expect(recipes.first.directions, ['Boil the water.']);
+    });
+  });
 }

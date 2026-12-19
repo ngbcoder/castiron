@@ -5,12 +5,98 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 
+import '../../data/app_database.dart';
 import '../../data/database_provider.dart';
 import '../../theme/app_motion.dart';
+import '../recipe_box/recipe_edit_screen.dart';
 import 'ocr_import_screen.dart';
 import 'paprika_importer.dart';
 import 'recipe_text_parser.dart';
 import 'web_clipper.dart';
+
+/// Built-in first-run samples with stable UIDs, so loading them twice
+/// skips instead of duplicating.
+const List<PaprikaRecipe> _sampleRecipes = [
+  PaprikaRecipe(
+    uid: 'castiron-sample-tomato-soup',
+    name: 'Tomato Basil Soup',
+    description: 'A weeknight tomato soup with basil stirred in at the end.',
+    ingredients: [
+      '2 tbsp olive oil',
+      '1 onion, diced',
+      '400 g canned chopped tomatoes',
+      '500 ml vegetable stock',
+      '1 tsp sugar',
+      'handful fresh basil leaves',
+    ],
+    directions: [
+      'Heat the olive oil in a pot over medium heat.',
+      'Add the onion and cook until soft, about 5 minutes.',
+      'Stir in the tomatoes, stock and sugar. Simmer for 20 minutes.',
+      'Blend until smooth, tear in the basil and serve.',
+    ],
+    prepMinutes: 10,
+    cookMinutes: 25,
+    servings: 4,
+    rating: 5,
+    categories: ['Weeknight'],
+    source: 'Castiron sample',
+  ),
+  PaprikaRecipe(
+    uid: 'castiron-sample-pancakes',
+    name: 'Fluffy Pancakes',
+    description: 'Tall, fluffy stovetop pancakes for slow mornings.',
+    ingredients: [
+      '250 g flour',
+      '2 tbsp sugar',
+      '1 tsp baking powder',
+      '300 ml milk',
+      '1 egg',
+      '1 tbsp melted butter',
+    ],
+    directions: [
+      'Whisk the flour, sugar and baking powder together.',
+      'Whisk in the milk, egg and butter until just combined.',
+      'Rest the batter for 10 minutes.',
+      'Cook ladles of batter in a hot pan, 2 minutes per side.',
+    ],
+    prepMinutes: 10,
+    cookMinutes: 15,
+    servings: 4,
+    rating: 4,
+    categories: ['Family'],
+    source: 'Castiron sample',
+  ),
+];
+
+/// Imports the bundled first-run sample recipes: the Paprika fixture
+/// (Chocolate Chip Scones) plus [_sampleRecipes]. Used by the import
+/// sheet's sample tile and the Recipe Box empty state.
+Future<ImportResult> importSampleRecipes({
+  required AppDatabase db,
+  required String householdId,
+}) async {
+  final importer = PaprikaImporter();
+  final recipes = <PaprikaRecipe>[..._sampleRecipes];
+  try {
+    final bytes = await rootBundle.load(
+      'test/fixtures/paprika/recipe.paprikarecipes',
+    );
+    recipes.addAll(
+      importer.parseFileBytes(
+        bytes.buffer.asUint8List(),
+        'recipe.paprikarecipes',
+      ),
+    );
+  } catch (_) {
+    // Built-in samples still import if the fixture asset is unavailable.
+  }
+  return importer.importToDatabase(
+    db: db,
+    householdId: householdId,
+    paprikaRecipes: recipes,
+  );
+}
 
 /// Shows an import bottom sheet for selecting and processing recipe files,
 /// web URLs, clipboard text, or batch files.
@@ -217,32 +303,12 @@ class _RecipeImportSheetState extends ConsumerState<RecipeImportSheet> {
     }
   }
 
-  Future<void> _importSampleFixture() async {
-    setState(() {
-      _isLoading = true;
-      _statusMessage = 'Loading sample Paprika export…';
-    });
-
-    try {
-      final bytes = await rootBundle.load(
-        'test/fixtures/paprika/recipe.paprikarecipes',
-      );
-      final listBytes = bytes.buffer.asUint8List();
-      await _processImport(listBytes, 'recipe.paprikarecipes');
-    } catch (e) {
-      if (mounted) {
-        _showResultDialog(
-          'Sample Import Error',
-          'Could not load sample fixture: $e',
-        );
-      }
-    } finally {
-      if (mounted) {
-        setState(() {
-          _isLoading = false;
-        });
-      }
-    }
+  Future<void> _createFromScratch() async {
+    final navigator = Navigator.of(context);
+    navigator.pop(); // Close sheet; the editor saves/reports itself.
+    await navigator.push(
+      MaterialPageRoute<void>(builder: (_) => const RecipeEditScreen.create()),
+    );
   }
 
   Future<void> _showWebUrlDialog() async {
@@ -364,7 +430,7 @@ class _RecipeImportSheetState extends ConsumerState<RecipeImportSheet> {
       if (mounted) {
         _showResultDialog(
           'No Recipes Found',
-          'Could not parse any recipes from "$fileName". Make sure it is a valid Paprika export (.paprikarecipes or .paprikarecipe).',
+          'Could not parse any recipes from "$fileName". Supported: Paprika exports (.paprikarecipes/.paprikarecipe), text/Markdown recipes (.txt/.md), and JSON recipe files.',
         );
       }
       return;
@@ -443,9 +509,9 @@ class _RecipeImportSheetState extends ConsumerState<RecipeImportSheet> {
                       padding: const EdgeInsets.only(bottom: 4),
                       child: Text(
                         '• $err',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12,
-                          color: Colors.redAccent,
+                          color: Theme.of(context).colorScheme.error,
                         ),
                       ),
                     ),
@@ -533,7 +599,9 @@ class _RecipeImportSheetState extends ConsumerState<RecipeImportSheet> {
                 ),
               ),
               title: const Text('Import Single Recipe File'),
-              subtitle: const Text('Pick .paprikarecipes or .paprikarecipe'),
+              subtitle: const Text(
+                'Paprika exports, .txt/.md text, or .json recipes',
+              ),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(16),
                 side: BorderSide(color: scheme.outlineVariant),
@@ -629,17 +697,17 @@ class _RecipeImportSheetState extends ConsumerState<RecipeImportSheet> {
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Icon(
-                  Icons.science_outlined,
+                  Icons.note_add_outlined,
                   color: scheme.onSecondaryContainer,
                 ),
               ),
-              title: const Text('Load Sample Paprika Recipe'),
-              subtitle: const Text('Chocolate Chip Scones fixture'),
+              title: const Text('Create from Scratch'),
+              subtitle: const Text('Blank editor — title, ingredients, steps'),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(16),
                 side: BorderSide(color: scheme.outlineVariant),
               ),
-              onTap: _importSampleFixture,
+              onTap: _createFromScratch,
             ),
             const SizedBox(height: 16),
           ],

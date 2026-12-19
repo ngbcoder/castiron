@@ -30,6 +30,7 @@ class _RecipeBoxScreenState extends ConsumerState<RecipeBoxScreen> {
   final TextEditingController _searchController = TextEditingController();
   AdvancedSearchCriteria _criteria = const AdvancedSearchCriteria();
   Set<String> _dismissedDuplicatePairs = {};
+  bool _loadingSample = false;
 
   static const String _dismissedPairsKey = 'castiron_dismissed_duplicate_pairs';
 
@@ -583,6 +584,38 @@ class _RecipeBoxScreenState extends ConsumerState<RecipeBoxScreen> {
     );
   }
 
+  /// One-tap first-run samples so a fresh box is never an empty dead end.
+  Future<void> _loadSampleRecipes() async {
+    setState(() => _loadingSample = true);
+    try {
+      final result = await importSampleRecipes(
+        db: ref.read(databaseProvider),
+        householdId: ref.read(currentHouseholdIdProvider),
+      );
+      CastironHaptics.checkboxToggle();
+      if (!mounted) return;
+      final skippedNote = result.skipped > 0
+          ? ' (${result.skipped} already in your box)'
+          : '';
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Added ${result.imported} sample recipes$skippedNote!'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Could not load sample recipes: $e'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _loadingSample = false);
+    }
+  }
+
   Widget _welcomeEmptyState(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
@@ -604,7 +637,7 @@ class _RecipeBoxScreenState extends ConsumerState<RecipeBoxScreen> {
             Text('No recipes yet', style: theme.textTheme.headlineSmall),
             const SizedBox(height: 8),
             Text(
-              'Import a Paprika export or add your first recipe\nto start your Recipe Box.',
+              'Import a Paprika export, load a few samples, or add your\nfirst recipe to start your Recipe Box.',
               textAlign: TextAlign.center,
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: scheme.onSurfaceVariant,
@@ -615,6 +648,20 @@ class _RecipeBoxScreenState extends ConsumerState<RecipeBoxScreen> {
               onPressed: () => showRecipeImportSheet(context),
               icon: const Icon(Icons.file_upload_outlined),
               label: const Text('Import Recipes'),
+            ),
+            const SizedBox(height: 12),
+            TextButton.icon(
+              onPressed: _loadingSample ? null : _loadSampleRecipes,
+              icon: _loadingSample
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.auto_stories_outlined),
+              label: Text(
+                _loadingSample ? 'Adding samples…' : 'Load sample recipes',
+              ),
             ),
           ],
         ),

@@ -29,6 +29,24 @@ void main() {
       expect(first.ingredientLines, isEmpty);
     });
 
+    test('resolves "granulated sugar" from a plain sugar mention (#83)', () {
+      final lines = CookModeSteps.ingredientsForStep(
+        'Add the sugar and stir.',
+        ['1 cup granulated sugar', '1 tsp salt'],
+      );
+
+      expect(lines, ['1 cup granulated sugar']);
+    });
+
+    test('head-token match does not fire for unrelated ingredients', () {
+      final lines = CookModeSteps.ingredientsForStep('Whisk the flour well.', [
+        '1 cup granulated sugar',
+        '2 tbsp olive oil',
+      ]);
+
+      expect(lines, isEmpty);
+    });
+
     test('empty input yields no steps', () {
       expect(CookModeSteps.splitSteps(const []), isEmpty);
       expect(CookModeSteps.splitSteps(const ['', '  ']), isEmpty);

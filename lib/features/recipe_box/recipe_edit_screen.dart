@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:uuid/uuid.dart';
 
 import '../../data/app_database.dart';
 import '../../data/database_provider.dart';
@@ -12,13 +13,18 @@ import 'fuzzy_duplicates.dart';
 import 'recipe_edit_service.dart';
 import 'recipe_sections.dart';
 
-/// Full-screen editor for an existing recipe. Saving persists through
+/// Full-screen editor for a new or existing recipe. Saving persists through
 /// [RecipeEditService] (with a sync mutation); deleting soft-deletes
 /// with a sync tombstone. Pops `true` on save, `'deleted'` on delete.
 class RecipeEditScreen extends ConsumerStatefulWidget {
   const RecipeEditScreen({super.key, required this.recipe});
 
-  final Recipe recipe;
+  /// Blank editor for creating a recipe from scratch.
+  const RecipeEditScreen.create({super.key}) : recipe = null;
+
+  /// The recipe being edited, or null in create mode (controllers start
+  /// blank and saving inserts a new recipe instead of updating one).
+  final Recipe? recipe;
 
   @override
   ConsumerState<RecipeEditScreen> createState() => _RecipeEditScreenState();
@@ -35,6 +41,10 @@ class _RecipeEditScreenState extends ConsumerState<RecipeEditScreen> {
   late final TextEditingController _notesController;
 
   String? _cookbookId;
+
+  /// Id the new recipe will carry in create mode, generated upfront so a
+  /// picked photo can be copied under it before saving.
+  late final String _newRecipeId = const Uuid().v4();
   int _rating = 0;
   bool _isFavorite = false;
   String? _pickedPhotoPath;
@@ -43,35 +53,45 @@ class _RecipeEditScreenState extends ConsumerState<RecipeEditScreen> {
   String? _error;
 
   String? get _currentPhotoPath =>
-      _pickedPhotoPath ?? (_removePhoto ? null : widget.recipe.photoPath);
+      _pickedPhotoPath ?? (_removePhoto ? null : widget.recipe?.photoPath);
 
   @override
   void initState() {
     super.initState();
     final recipe = widget.recipe;
-    _titleController = TextEditingController(text: recipe.title);
+    _titleController = TextEditingController(text: recipe?.title ?? '');
     _servingsController = TextEditingController(
-      text: '${recipe.servings > 0 ? recipe.servings : 4}',
+      text: '${recipe != null && recipe.servings > 0 ? recipe.servings : 4}',
     );
-    _prepController = TextEditingController(text: '${recipe.prepTimeMinutes}');
-    _cookController = TextEditingController(text: '${recipe.cookTimeMinutes}');
-    _sourceUrlController = TextEditingController(text: recipe.sourceUrl ?? '');
+    _prepController = TextEditingController(
+      text: '${recipe?.prepTimeMinutes ?? 0}',
+    );
+    _cookController = TextEditingController(
+      text: '${recipe?.cookTimeMinutes ?? 0}',
+    );
+    _sourceUrlController = TextEditingController(text: recipe?.sourceUrl ?? '');
     _ingredientsController = TextEditingController(
-      text: RecipeDuplicateCandidate.parseIngredientLines(
-        recipe.ingredientsJson,
-      ).join('\n'),
+      text: recipe == null
+          ? ''
+          : RecipeDuplicateCandidate.parseIngredientLines(
+              recipe.ingredientsJson,
+            ).join('\n'),
     );
     _instructionsController = TextEditingController(
       // Canonicalise legacy `--- Heading ---` lines to `## Heading`
       // (and drop bare separators) so saving cleans them up.
-      text: canonicalInstructionLines(
-        RecipeDuplicateCandidate.parseIngredientLines(recipe.instructionsJson),
-      ).join('\n'),
+      text: recipe == null
+          ? ''
+          : canonicalInstructionLines(
+              RecipeDuplicateCandidate.parseIngredientLines(
+                recipe.instructionsJson,
+              ),
+            ).join('\n'),
     );
-    _notesController = TextEditingController(text: recipe.notes ?? '');
-    _cookbookId = recipe.cookbookId;
-    _rating = recipe.rating.clamp(0, 5);
-    _isFavorite = recipe.isFavorite;
+    _notesController = TextEditingController(text: recipe?.notes ?? '');
+    _cookbookId = recipe?.cookbookId;
+    _rating = (recipe?.rating ?? 0).clamp(0, 5);
+    _isFavorite = recipe?.isFavorite ?? false;
   }
 
   @override
@@ -101,7 +121,7 @@ class _RecipeEditScreenState extends ConsumerState<RecipeEditScreen> {
     if (path == null) return;
     final copied = await ref
         .read(recipeEditServiceProvider)
-        .copyPhoto(path, widget.recipe.id);
+        .copyPhoto(path, widget.recipe?.id ?? _newRecipeId);
     if (!mounted) return;
     setState(() {
       _pickedPhotoPath = copied;
@@ -128,28 +148,39 @@ class _RecipeEditScreenState extends ConsumerState<RecipeEditScreen> {
     }
 
     try {
-      await ref
-          .read(recipeEditServiceProvider)
-          .saveRecipe(
-            widget.recipe,
-            RecipeEditValues(
-              title: title,
-              cookbookId: _cookbookId,
-              servings:
-                  int.tryParse(_servingsController.text.trim()) ??
-                  widget.recipe.servings,
-              prepTimeMinutes: int.tryParse(_prepController.text.trim()) ?? 0,
-              cookTimeMinutes: int.tryParse(_cookController.text.trim()) ?? 0,
-              rating: _rating,
-              isFavorite: _isFavorite,
-              sourceUrl: emptyToNull(_sourceUrlController),
-              ingredients: _nonEmptyLines(_ingredientsController),
-              instructions: _nonEmptyLines(_instructionsController),
-              notes: emptyToNull(_notesController),
-            ),
-            newPhotoPath: _pickedPhotoPath,
-            removePhoto: _removePhoto,
-          );
+      final service = ref.read(recipeEditServiceProvider);
+      final values = RecipeEditValues(
+        title: title,
+        cookbookId: _cookbookId,
+        servings:
+            int.tryParse(_servingsController.text.trim()) ??
+            widget.recipe?.servings ??
+            4,
+        prepTimeMinutes: int.tryParse(_prepController.text.trim()) ?? 0,
+        cookTimeMinutes: int.tryParse(_cookController.text.trim()) ?? 0,
+        rating: _rating,
+        isFavorite: _isFavorite,
+        sourceUrl: emptyToNull(_sourceUrlController),
+        ingredients: _nonEmptyLines(_ingredientsController),
+        instructions: _nonEmptyLines(_instructionsController),
+        notes: emptyToNull(_notesController),
+      );
+      final original = widget.recipe;
+      if (original == null) {
+        await service.createRecipe(
+          values,
+          householdId: ref.read(currentHouseholdIdProvider),
+          id: _newRecipeId,
+          newPhotoPath: _pickedPhotoPath,
+        );
+      } else {
+        await service.saveRecipe(
+          original,
+          values,
+          newPhotoPath: _pickedPhotoPath,
+          removePhoto: _removePhoto,
+        );
+      }
       if (!mounted) return;
       CastironHaptics.checkboxToggle();
       navigator.pop(true);
@@ -183,7 +214,9 @@ class _RecipeEditScreenState extends ConsumerState<RecipeEditScreen> {
       ),
     );
     if (confirmed != true || !mounted) return;
-    await ref.read(recipeEditServiceProvider).deleteRecipe(widget.recipe);
+    final original = widget.recipe;
+    if (original == null) return;
+    await ref.read(recipeEditServiceProvider).deleteRecipe(original);
     if (mounted) Navigator.of(context).pop('deleted');
   }
 
@@ -191,6 +224,7 @@ class _RecipeEditScreenState extends ConsumerState<RecipeEditScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final isCreate = widget.recipe == null;
     final cookbooks = ref.watch(cookbooksStreamProvider).value ?? [];
     final photoPath = _currentPhotoPath;
     final hasPhoto = photoPath != null && File(photoPath).existsSync();
@@ -207,7 +241,7 @@ class _RecipeEditScreenState extends ConsumerState<RecipeEditScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Edit recipe'),
+        title: Text(isCreate ? 'New recipe' : 'Edit recipe'),
         actions: [
           IconButton(
             onPressed: _saving ? null : _save,
@@ -402,12 +436,17 @@ class _RecipeEditScreenState extends ConsumerState<RecipeEditScreen> {
               padding: const EdgeInsets.symmetric(vertical: 14),
             ),
           ),
-          const SizedBox(height: 12),
-          TextButton.icon(
-            onPressed: _saving ? null : _delete,
-            icon: Icon(Icons.delete_outline, color: scheme.error),
-            label: Text('Delete recipe', style: TextStyle(color: scheme.error)),
-          ),
+          if (!isCreate) ...[
+            const SizedBox(height: 12),
+            TextButton.icon(
+              onPressed: _saving ? null : _delete,
+              icon: Icon(Icons.delete_outline, color: scheme.error),
+              label: Text(
+                'Delete recipe',
+                style: TextStyle(color: scheme.error),
+              ),
+            ),
+          ],
         ],
       ),
     );

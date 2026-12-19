@@ -64,6 +64,12 @@ android {
 
     buildTypes {
         release {
+            // ML Kit text recognition needs -dontwarn rules for the script
+            // option classes it references but we don't ship (Latin only).
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
             signingConfig =
                 if (hasReleaseSigning) {
                     signingConfigs.getByName("release")

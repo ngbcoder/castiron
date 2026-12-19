@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'app_theme.dart';
 
 /// Android Monet system palette, or null before Android 12 / while loading.
+/// Only consulted when the user opts into dynamic color (see below).
 final systemCorePaletteProvider = FutureProvider(
   (ref) => DynamicColorPlugin.getCorePalette(),
 );
@@ -44,6 +45,8 @@ class ThemeModeNotifier extends Notifier<ThemeMode> {
 }
 
 /// Whether Android Monet dynamic color overrides the culinary palette.
+/// Palette-first by default: the brand culinary scheme applies unless the
+/// user explicitly opts into Monet in Settings (persisted preference).
 final dynamicColorProvider = NotifierProvider<DynamicColorNotifier, bool>(() {
   return DynamicColorNotifier();
 });
@@ -54,7 +57,7 @@ class DynamicColorNotifier extends Notifier<bool> {
   @override
   bool build() {
     _load();
-    return true;
+    return false;
   }
 
   Future<void> _load() async {
@@ -70,10 +73,9 @@ class DynamicColorNotifier extends Notifier<bool> {
   }
 }
 
-/// Light/dark themes resolved from the system palette with culinary
-/// fallback (or the culinary palette outright when dynamic color is
-/// disabled in Settings). While the palette loads this yields the
-/// culinary themes.
+/// Light/dark themes: the culinary palette by default; the Android system
+/// palette only when the user has opted into dynamic color in Settings.
+/// While an opted-in palette loads this yields the culinary themes.
 final appThemesProvider = Provider<AppThemes>((ref) {
   if (!ref.watch(dynamicColorProvider)) {
     return AppThemes.culinary();

@@ -260,7 +260,7 @@ class _SyncOnboardingScreenState extends ConsumerState<SyncOnboardingScreen> {
                       _testResult!,
                       style: theme.textTheme.bodyMedium?.copyWith(
                         color: _testResult!.contains('successful')
-                            ? Colors.green
+                            ? scheme.secondary
                             : scheme.error,
                         fontWeight: FontWeight.w600,
                       ),

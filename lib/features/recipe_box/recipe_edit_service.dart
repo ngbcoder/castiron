@@ -98,6 +98,47 @@ class RecipeEditService {
     return stored;
   }
 
+  /// Creates a brand-new recipe (From Scratch flow) and enqueues its sync
+  /// mutation. [id] is supplied by the editor in create mode so a picked
+  /// photo can be copied under the final recipe id before saving.
+  Future<Recipe> createRecipe(
+    RecipeEditValues values, {
+    required String householdId,
+    String? id,
+    String? newPhotoPath,
+  }) async {
+    final now = nowMs();
+    final recipeId = id ?? const Uuid().v4();
+    late Recipe stored;
+    await _db.transaction(() async {
+      await _db
+          .into(_db.recipes)
+          .insert(
+            RecipesCompanion(
+              id: Value(recipeId),
+              householdId: Value(householdId),
+              title: Value(values.title),
+              cookbookId: Value(values.cookbookId),
+              photoPath: Value(newPhotoPath),
+              servings: Value(values.servings),
+              prepTimeMinutes: Value(values.prepTimeMinutes),
+              cookTimeMinutes: Value(values.cookTimeMinutes),
+              ingredientsJson: Value(json.encode(values.ingredients)),
+              instructionsJson: Value(json.encode(values.instructions)),
+              notes: Value(values.notes),
+              sourceUrl: Value(values.sourceUrl),
+              rating: Value(values.rating),
+              isFavorite: Value(values.isFavorite),
+              updatedAt: Value(now),
+              deletedAt: const Value(null),
+            ),
+          );
+      stored = (await _db.recipesDao.recipeById(recipeId))!;
+      await _enqueue(stored, now);
+    });
+    return stored;
+  }
+
   Future<void> deleteRecipe(Recipe original) async {
     final now = nowMs();
     await _db.transaction(() async {

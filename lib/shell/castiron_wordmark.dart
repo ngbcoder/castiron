@@ -9,7 +9,7 @@ import 'package:flutter/material.dart';
 class CastironWordmark extends StatelessWidget {
   const CastironWordmark({super.key, this.height = 26});
 
-  /// Display height in logical pixels; width follows the 392:130
+  /// Display height in logical pixels; width follows the 480:130
   /// aspect ratio of the artwork.
   final double height;
 
