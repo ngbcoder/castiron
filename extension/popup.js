@@ -1,12 +1,13 @@
 /**
  * Castiron Recipe Clipper — Popup Script
  *
- * Controls Settings panel toggle, triggers DOM extraction on active tab,
- * renders interactive preview form, and posts recipe sync via background worker.
+ * Controls Settings panel toggle, Dark/Light mode theme toggle, DOM extraction on active tab,
+ * interactive preview form, token auto-fetch for easy login, and sync dispatch.
  */
 
 document.addEventListener('DOMContentLoaded', () => {
-  // Panel elements
+  // Theme & Panel elements
+  const btnThemeToggle = document.getElementById('btn-theme-toggle');
   const btnSettingsToggle = document.getElementById('btn-settings-toggle');
   const panelSettings = document.getElementById('panel-settings');
   const panelClipper = document.getElementById('panel-clipper');
@@ -16,6 +17,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const inputAuthToken = document.getElementById('input-auth-token');
   const inputHouseholdId = document.getElementById('input-household-id');
   const btnSaveSettings = document.getElementById('btn-save-settings');
+  const btnFetchToken = document.getElementById('btn-fetch-token');
   const settingsStatus = document.getElementById('settings-status');
 
   // Clipper elements
@@ -41,18 +43,74 @@ document.addEventListener('DOMContentLoaded', () => {
 
   let currentExtractedRecipe = null;
 
-  // Load config on startup
-  chrome.runtime.sendMessage({ action: 'GET_CONFIG' }, (config) => {
-    if (config) {
-      inputSyncUrl.value = config.syncUrl || 'https://castironapp.vercel.app/api/sync';
-      inputAuthToken.value = config.authToken || '';
-      inputHouseholdId.value = config.householdId || 'default-household';
+  // Load config & theme on startup
+  chrome.storage.sync.get(['syncUrl', 'authToken', 'householdId', 'theme'], (items) => {
+    if (items.syncUrl) inputSyncUrl.value = items.syncUrl;
+    if (items.authToken) inputAuthToken.value = items.authToken;
+    if (items.householdId) inputHouseholdId.value = items.householdId;
+
+    const theme = items.theme || 'light';
+    applyTheme(theme);
+  });
+
+  function applyTheme(theme) {
+    if (theme === 'dark') {
+      document.body.classList.add('dark-mode');
+      btnThemeToggle.textContent = '☀️';
+    } else {
+      document.body.classList.remove('dark-mode');
+      btnThemeToggle.textContent = '🌙';
     }
+  }
+
+  // Theme Toggle
+  btnThemeToggle.addEventListener('click', () => {
+    const isDark = document.body.classList.contains('dark-mode');
+    const newTheme = isDark ? 'light' : 'dark';
+    applyTheme(newTheme);
+    chrome.storage.sync.set({ theme: newTheme });
   });
 
   // Settings Toggle
   btnSettingsToggle.addEventListener('click', () => {
     panelSettings.classList.toggle('hidden');
+  });
+
+  // Auto-Fetch Token for Easy Login
+  btnFetchToken.addEventListener('click', async () => {
+    settingsStatus.textContent = 'Connecting to web app session…';
+    settingsStatus.style.color = '#78716C';
+
+    try {
+      const syncUrl = inputSyncUrl.value.trim() || 'https://castironapp.vercel.app/api/sync';
+      let baseOrigin = 'https://castironapp.vercel.app';
+      try {
+        const parsed = new URL(syncUrl);
+        baseOrigin = parsed.origin;
+      } catch (_) {}
+
+      const tokenUrl = `${baseOrigin}/api/auth/token`;
+      const res = await fetch(tokenUrl, {
+        method: 'GET',
+        credentials: 'include',
+      });
+
+      if (!res.ok) {
+        throw new Error('Not signed in on web app. Please sign in at ' + baseOrigin + '/login first.');
+      }
+
+      const data = await res.json();
+      if (data && data.token) {
+        inputAuthToken.value = data.token;
+        settingsStatus.textContent = '🟢 Successfully linked web session!';
+        settingsStatus.style.color = '#166534';
+      } else {
+        throw new Error('Session token not found in web response.');
+      }
+    } catch (err) {
+      settingsStatus.textContent = err.message || 'Could not fetch session token.';
+      settingsStatus.style.color = '#991B1B';
+    }
   });
 
   // Save Settings
@@ -101,7 +159,6 @@ document.addEventListener('DOMContentLoaded', () => {
         throw new Error('Could not access active tab.');
       }
 
-      // Execute content.js extraction script on active tab
       const results = await chrome.scripting.executeScript({
         target: { tabId: tab.id },
         files: ['content.js'],
@@ -116,7 +173,6 @@ document.addEventListener('DOMContentLoaded', () => {
       const extracted = results[0].result;
       currentExtractedRecipe = extracted;
 
-      // Populate preview form
       prevTitle.value = extracted.title || 'Clipped Recipe';
       prevServings.value = extracted.servings || 4;
       prevPrep.value = extracted.prepTimeMinutes || 15;
@@ -134,7 +190,6 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  // Handle preview form submission
   formPreview.addEventListener('submit', (e) => {
     e.preventDefault();
 

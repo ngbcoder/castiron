@@ -13,9 +13,14 @@
       <span class="wordmark">Castiron</span>
       <span class="badge">Clipper</span>
     </div>
-    <button id="btn-settings-toggle" class="btn-icon" title="Extension Settings">
-      ⚙️
-    </button>
+    <div class="header-actions">
+      <button id="btn-theme-toggle" class="btn-icon" title="Toggle Dark/Light Mode">
+        🌙
+      </button>
+      <button id="btn-settings-toggle" class="btn-icon" title="Extension Settings">
+        ⚙️
+      </button>
+    </div>
   </header>
 
   <!-- SETTINGS PANEL -->
@@ -27,7 +32,13 @@
     </div>
     <div class="field-group">
       <label for="input-auth-token">Session Auth Token (JWT)</label>
-      <input type="password" id="input-auth-token" placeholder="Bearer session token or secret" />
+      <div class="token-row">
+        <input type="password" id="input-auth-token" placeholder="Bearer session token or secret" />
+        <button type="button" id="btn-fetch-token" class="btn-inline" title="Auto-fetch session token from signed-in web app">
+          Fetch Login
+        </button>
+      </div>
+      <small class="field-hint">Signed in on Castiron web? Click Fetch Login to connect instantly.</small>
     </div>
     <div class="field-group">
       <label for="input-household-id">Household ID</label>
