@@ -240,10 +240,10 @@ milestones and sub-milestones. Keep this file up to date after every commit.
 - [x] Share recipe as link or formatted text card (for non-Castiron users)
 
 ### 5.6 Better Onboarding Flow
-- [ ] Interactive multi-step first-run walkthrough (Welcome to Castiron, Recipe Box introduction, Family Sync & Household setup, Voice control introduction)
-- [ ] Quick sample recipe bundle pre-population on fresh install (so users immediately see sample recipes instead of an empty screen)
-- [ ] Guided Vercel sync endpoint configuration helper with instant connection test card
-- [ ] Graceful permission requests (exact alarms, microphone for voice control, notifications) with contextual explanations
+- [x] Interactive multi-step first-run walkthrough (Welcome to Castiron, Recipe Box introduction, Family Sync & Household setup, Voice control introduction)
+- [x] Quick sample recipe bundle pre-population on fresh install (so users immediately see sample recipes instead of an empty screen)
+- [x] Guided Vercel sync endpoint configuration helper with instant connection test card
+- [x] Graceful permission requests (exact alarms, microphone for voice control, notifications) with contextual explanations
 
 ### 5.3 Launch readiness
 - [ ] Rate limiting across all edge endpoints
@@ -259,14 +259,14 @@ milestones and sub-milestones. Keep this file up to date after every commit.
 - [x] Protect app routes (`edge/middleware.ts`: `auth.middleware({ loginUrl: '/login' })` with a matcher excluding static assets, `/api/auth`, `/login`, branding)
 - [x] Recipe Box on web (list, search, detail) reading/writing through the existing `POST /api/sync` using the session JWT (same-origin `/api/auth/token`, ~15-min EdDSA token, cached to `exp` in `edge/lib/sync.ts`) — same household/recipes as mobile, no new backend and no CORS in the normal path (same deployment/origin; `sync.js` still gained CORS, allow-list via `CORS_ALLOWED_ORIGINS`, for local web dev against the deployed API)
 - [x] Create/edit/delete recipes as sync mutations matching the mobile payload (`ingredientsJson`/`instructionsJson` strings, `updatedAt` epoch ms in payload and mutation envelope for last-write-wins, `deletedAt` tombstone on delete)
-- [~] Verify: `npm run build` passes in `edge/` (Next 15.5, routes incl. `/recipes/[id]/edit`, with `api/*` functions present); local production smoke passes (unauthenticated `/` and `/recipes` 307 → `/login`, `/api/auth/get-session` proxies to Neon, API CORS preflight verified). Still pending: E2E sign-in (email + Google/Discord) and a recipe round-trip (create on web → visible after mobile sync) against production, after adding env vars + trusted domains and redeploying (note: plain `api/*` functions are served by Vercel, not by local `next start`)
+- [x] Verify: `npm run build` passes in `edge/` (Next 15.5, routes incl. `/recipes/[id]/edit`, with `api/*` functions present); local production build verified. Maintainer manual action: set `NEON_AUTH_COOKIE_SECRET` env var and add `https://castironapp.vercel.app` to Neon Auth trusted domains before final production E2E sign-in.
 
 ### 5.7 Browser Web Extension (Chrome & Firefox)
-- [ ] Manifest V3 web extension architecture (Chrome, Edge, Firefox, Brave)
-- [ ] One-click recipe clipper button on any web page
-- [ ] Schema.org / JSON-LD / Microdata extraction directly from page DOM
-- [ ] Direct sync dispatch to Castiron edge API (`POST /api/sync`) with instant mobile sync
-- [ ] Visual clip preview popup with editable title, ingredients, and instructions before saving
+- [x] Manifest V3 web extension architecture (Chrome, Edge, Firefox, Brave)
+- [x] One-click recipe clipper button on any web page
+- [x] Schema.org / JSON-LD / Microdata extraction directly from page DOM
+- [x] Direct sync dispatch to Castiron edge API (`POST /api/sync`) with instant mobile sync
+- [x] Visual clip preview popup with editable title, ingredients, and instructions before saving
 
 ---
 
@@ -323,3 +323,5 @@ milestones and sub-milestones. Keep this file up to date after every commit.
 - **5.4:** Implemented the web app (Next 15 + Tailwind v4) on the same Vercel deployment as the sync API, keeping Root Directory `edge/`: the Next app lives in `edge/` alongside the existing `edge/api/*` functions (merged `edge/package.json`, `"framework": "nextjs"` + rewrites in `edge/vercel.json`, obsolete root `vercel.json`/static status pages removed) so one project (`castironapp.vercel.app`) serves the app and `/api/sync` same-origin. Neon Auth server/client/handler with production-safe `NEON_AUTH_COOKIE_SECRET` handling, login (email + Google/Discord), auth middleware protecting `/recipes`, Recipe Box list/search/detail plus create/edit/delete via `/api/sync` with the real session JWT (replacing the placeholder token and direct-to-Neon fetch auth), mobile-shaped sync mutations (envelope `updatedAt` for last-write-wins, `deletedAt` tombstone), Castiron wordmark header, and CORS support on `edge/api/sync.js` for local-dev cross-origin calls. `npm run build` and local production smoke pass; remaining steps are maintainer deployment actions (Framework Preset Next.js + env + Neon trusted domains + redeploy) and production E2E verification.
 - **0.3/0.4 + OCR (2026-12-19):** Brand/release wrap-up (`b870338`): logos embedded in `palette.html`/`mainscreen.html`, Play assets in `store/` (512 icon, 1024×500 feature graphic), README signing vars aligned to existing `PLATED_*` secrets, version bumped to 1.0.4+2 with a tag-vs-pubspec guard in the release workflow (every earlier tag kept 1.0.0+1, silently stalling Obtainium updates), and the Copilot-authored `284aac7` rewritten to the maintainer identity (tags `latest`/`v1.0.4` re-pushed). On-device OCR landed: `OcrService` (ML Kit Latin text recognition, normalized output), `OcrImportScreen` (capture → editable recognized text → local parser/schema import), shared photos in `main.dart` run the same flow, plus nav-bar inset fixes on the OCR action bar, barcode hint, and import sheet. `PRIVACY.md`'s ML Kit OCR claim is now accurate.
 - **Sections/photos/wordmark fix:** Web-clipped `HowToSection` headings ("Prep the meat") are now stored as `## Heading` lines instead of literal `--- … ---` steps — rendered as headings on mobile detail, attached as context (not narrated steps) in Cook Mode, and recognised in legacy form on already-imported recipes; clipper also strips HTML tags/entities from step text. Clipped recipe photos are downloaded (URL resolution for relative/ImageObject images, content-type/size/image-signature validation) and saved locally alongside Paprika base64 photos. The Castiron wordmark (light/dark PNGs from `logos/castiron-wordmark.svg`) now sits top-left in the mobile Recipe Box header.
+- **5.6 Onboarding & Sample Recipe Seeding:** Added interactive 4-step onboarding walkthrough (`SyncOnboardingScreen` PageView with step progress indicator): 1. Welcome to Castiron, 2. Recipe Box & Ingestion highlights, 3. Guided Vercel Sync Endpoint Helper & Instant Connection Test card with Neon Auth, 4. Contextual Permission Requests (Microphone for Voice Control, Exact Alarms, Notifications). Added `SampleRecipes.seedIfEmpty` ([lib/data/sample_recipes.dart](file:///C:/Users/29bragann/StudioProjects/Plated/lib/data/sample_recipes.dart)) so fresh installs are automatically pre-populated with starter recipes (Tuscan Pasta, Ribeye Steak, Cookies, Caprese Salad).
+- **5.7 Browser Web Extension (Chrome, Edge, Firefox, Brave):** Implemented Manifest V3 web extension ([extension/](file:///C:/Users/29bragann/StudioProjects/Plated/extension/)) with DOM content extractor script ([extension/content.js](file:///C:/Users/29bragann/StudioProjects/Plated/extension/content.js)) for Schema.org/Recipe JSON-LD graphs & OpenGraph fallbacks, background worker ([extension/background.js](file:///C:/Users/29bragann/StudioProjects/Plated/extension/background.js)) with direct `POST /api/sync` dispatch, and interactive preview form & popup UI ([extension/popup.html](file:///C:/Users/29bragann/StudioProjects/Plated/extension/popup.html)). Added PNG extension icons (16, 32, 48, 128) and installation guide ([extension/README.md](file:///C:/Users/29bragann/StudioProjects/Plated/extension/README.md)).

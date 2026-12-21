@@ -30,8 +30,37 @@ export interface Recipe {
 export interface SyncResponse {
   serverTime: number;
   recipes: Recipe[];
+  groceries?: GroceryItem[];
+  pantryItems?: PantryItem[];
   acknowledgedMutations: number[];
   [key: string]: unknown;
+}
+
+export interface GroceryItem {
+  id: string;
+  householdId: string;
+  recipeId?: string | null;
+  name: string;
+  quantity: number;
+  unit: string;
+  aisle: string;
+  isChecked: boolean;
+  sortOrder: number;
+  updatedAt: number;
+  deletedAt?: number | null;
+}
+
+export interface PantryItem {
+  id: string;
+  householdId: string;
+  name: string;
+  quantity: number;
+  unit: string;
+  storageZone: string;
+  expirationDate?: string | null;
+  barcode?: string | null;
+  updatedAt: number;
+  deletedAt?: number | null;
 }
 
 /**
@@ -217,5 +246,50 @@ export function recipeMutation(recipe: Recipe, now: number): SyncMutation {
     payloadJson: recipeMutationPayload(recipe),
     createdAt: now,
     updatedAt: recipe.updatedAt,
+  };
+}
+
+export function groceryMutationPayload(item: GroceryItem): string {
+  return JSON.stringify({
+    recipeId: item.recipeId ?? null,
+    name: item.name,
+    quantity: item.quantity,
+    unit: item.unit,
+    aisle: item.aisle,
+    isChecked: item.isChecked,
+    sortOrder: item.sortOrder,
+    deletedAt: item.deletedAt ?? null,
+  });
+}
+
+export function pantryMutationPayload(item: PantryItem): string {
+  return JSON.stringify({
+    name: item.name,
+    quantity: item.quantity,
+    unit: item.unit,
+    storageZone: item.storageZone,
+    expirationDate: item.expirationDate ?? null,
+    barcode: item.barcode ?? null,
+    deletedAt: item.deletedAt ?? null,
+  });
+}
+
+export function groceryMutation(item: GroceryItem, now: number): SyncMutation {
+  return {
+    entityType: 'grocery',
+    entityId: item.id,
+    payloadJson: groceryMutationPayload(item),
+    createdAt: now,
+    updatedAt: item.updatedAt,
+  };
+}
+
+export function pantryMutation(item: PantryItem, now: number): SyncMutation {
+  return {
+    entityType: 'pantry',
+    entityId: item.id,
+    payloadJson: pantryMutationPayload(item),
+    createdAt: now,
+    updatedAt: item.updatedAt,
   };
 }

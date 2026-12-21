@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Castiron Recipe Clipper</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <header class="header">
+    <div class="brand">
+      <div class="logo-icon">C</div>
+      <span class="wordmark">Castiron</span>
+      <span class="badge">Clipper</span>
+    </div>
+    <button id="btn-settings-toggle" class="btn-icon" title="Extension Settings">
+      ⚙️
+    </button>
+  </header>
+
+  <!-- SETTINGS PANEL -->
+  <section id="panel-settings" class="panel hidden">
+    <h3>Clipper Settings</h3>
+    <div class="field-group">
+      <label for="input-sync-url">Sync API Endpoint</label>
+      <input type="url" id="input-sync-url" placeholder="https://castironapp.vercel.app/api/sync" />
+    </div>
+    <div class="field-group">
+      <label for="input-auth-token">Session Auth Token (JWT)</label>
+      <input type="password" id="input-auth-token" placeholder="Bearer session token or secret" />
+    </div>
+    <div class="field-group">
+      <label for="input-household-id">Household ID</label>
+      <input type="text" id="input-household-id" placeholder="default-household" />
+    </div>
+    <button id="btn-save-settings" class="btn btn-primary">Save Settings</button>
+    <div id="settings-status" class="status-msg"></div>
+  </section>
+
+  <!-- MAIN CLIPPER PANEL -->
+  <main id="panel-clipper" class="panel">
+    <div id="clipper-initial" class="initial-box">
+      <p>Clip recipes directly from the current web page into your Castiron Recipe Box.</p>
+      <button id="btn-clip-page" class="btn btn-primary btn-large">
+        🔍 Clip Recipe from Page
+      </button>
+    </div>
+
+    <div id="clipper-loading" class="status-box hidden">
+      <div class="spinner"></div>
+      <p>Reading recipe markup from page DOM...</p>
+    </div>
+
+    <div id="clipper-error" class="status-box error-box hidden">
+      <p id="error-message"></p>
+      <button id="btn-retry" class="btn btn-secondary">Try Again</button>
+    </div>
+
+    <div id="clipper-success" class="status-box success-box hidden">
+      <div class="success-icon">✨</div>
+      <h3>Recipe Synced!</h3>
+      <p>The recipe was added to your Castiron Recipe Box and synced across all devices.</p>
+      <button id="btn-clip-another" class="btn btn-secondary">Clip Another Recipe</button>
+    </div>
+
+    <!-- EDITABLE PREVIEW FORM -->
+    <form id="form-preview" class="form-preview hidden">
+      <h3>Recipe Preview</h3>
+
+      <div class="field-group">
+        <label for="prev-title">Recipe Title</label>
+        <input type="text" id="prev-title" required />
+      </div>
+
+      <div class="grid-3">
+        <div class="field-group">
+          <label for="prev-servings">Servings</label>
+          <input type="number" id="prev-servings" min="1" />
+        </div>
+        <div class="field-group">
+          <label for="prev-prep">Prep (mins)</label>
+          <input type="number" id="prev-prep" min="0" />
+        </div>
+        <div class="field-group">
+          <label for="prev-cook">Cook (mins)</label>
+          <input type="number" id="prev-cook" min="0" />
+        </div>
+      </div>
+
+      <div class="field-group">
+        <label for="prev-ingredients">Ingredients (one per line)</label>
+        <textarea id="prev-ingredients" rows="5"></textarea>
+      </div>
+
+      <div class="field-group">
+        <label for="prev-instructions">Instructions (one per line)</label>
+        <textarea id="prev-instructions" rows="5"></textarea>
+      </div>
+
+      <div class="field-group">
+        <label for="prev-notes">Notes / Description</label>
+        <textarea id="prev-notes" rows="2"></textarea>
+      </div>
+
+      <div class="checkbox-group">
+        <input type="checkbox" id="prev-favorite" />
+        <label for="prev-favorite">Mark as Favorite Recipe</label>
+      </div>
+
+      <div class="actions-row">
+        <button type="submit" id="btn-sync" class="btn btn-primary">
+          💾 Save & Sync Recipe
+        </button>
+      </div>
+    </form>
+  </main>
+
+  <script src="popup.js"></script>
+</body>
+</html>

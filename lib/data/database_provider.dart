@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app_database.dart';
+import 'sample_recipes.dart';
 
 /// Singleton provider for the app SQLite database.
 final databaseProvider = Provider<AppDatabase>((ref) {
@@ -52,7 +53,7 @@ final recipesStreamProvider = StreamProvider.autoDispose<List<Recipe>>((
   final db = ref.watch(databaseProvider);
   final householdId = ref.watch(currentHouseholdIdProvider);
 
-  // Ensure default household exists
+  // Ensure default household exists & seed sample recipes if empty
   final existing = await db.householdDao.householdById(householdId);
   if (existing == null) {
     final now = DateTime.now().millisecondsSinceEpoch;
@@ -65,6 +66,7 @@ final recipesStreamProvider = StreamProvider.autoDispose<List<Recipe>>((
       ),
     );
   }
+  await SampleRecipes.seedIfEmpty(db, householdId);
 
   yield* db.recipesDao.watchRecipes(householdId);
 });

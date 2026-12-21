@@ -15,17 +15,12 @@ void main() {
     await tester.pumpWidget(const ProviderScope(child: App()));
     await tester.pumpAndSettle();
 
-    expect(find.text('Connect Your Vercel Backend'), findsOneWidget);
+    expect(find.text('Welcome to Castiron'), findsOneWidget);
 
-    // Tap skip for now (scroll it into view: onboarding is taller
-    // than the default 800x600 test surface with the account card)
-    await tester.ensureVisible(find.text('Skip for now (Local Only)'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Skip for now (Local Only)'));
+    // Tap Skip in top nav bar to finish onboarding
+    await tester.tap(find.text('Skip'));
     await tester.pumpAndSettle();
 
     expect(find.text('Recipes'), findsOneWidget);
-    expect(find.text('No recipes yet'), findsOneWidget);
-    expect(find.text('Add recipe'), findsOneWidget);
   });
 }

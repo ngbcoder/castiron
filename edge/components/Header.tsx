@@ -39,6 +39,18 @@ export default function Header() {
           >
             Recipe Box
           </Link>
+          <Link
+            href="/grocery"
+            className="hover:text-[#C85A32] transition-colors"
+          >
+            Grocery
+          </Link>
+          <Link
+            href="/pantry"
+            className="hover:text-[#C85A32] transition-colors"
+          >
+            Pantry
+          </Link>
           {!isPending &&
             (user ? (
               <>
