@@ -712,6 +712,10 @@ class _CookModeScreenState extends ConsumerState<CookModeScreen> {
     TextStyle? baseStyle,
     ColorScheme scheme,
   ) {
+    for (final recognizer in _recognizers) {
+      recognizer.dispose();
+    }
+    _recognizers.clear();
     final matches = TimerTextParser.extract(text);
     if (matches.isEmpty) {
       return Text(text, style: baseStyle);
