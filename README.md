@@ -1,5 +1,7 @@
 # Castiron
 
+[![Release APK](https://github.com/ngbcoder/castiron/actions/workflows/release.yml/badge.svg)](https://github.com/ngbcoder/castiron/actions/workflows/release.yml)
+
 An offline-first Android kitchen app — recipe box, meal planning, multi-zone
 pantry tracking, and shared grocery lists — inspired by Paprika Recipe
 Manager 4, without subscriptions, ads, or tracking. Built with Flutter and
