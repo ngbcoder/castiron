@@ -94,12 +94,12 @@ class _SyncOnboardingScreenState extends ConsumerState<SyncOnboardingScreen> {
         });
       } else if (response.statusCode == 401 || response.statusCode == 403) {
         setState(() {
-          _testResult =
-              '🟢 Connection successful! Server reached (test token rejected as expected).';
+          _testResult = '🟢 Connection successful! Server reached (test token rejected as expected).';
         });
       } else {
         setState(() {
-          _testResult = '🟡 Server responded with status ${response.statusCode}';
+          _testResult =
+              '🟡 Server responded with status ${response.statusCode}';
         });
       }
     } catch (e) {
@@ -270,9 +270,7 @@ class _SyncOnboardingScreenState extends ConsumerState<SyncOnboardingScreen> {
                   height: 52,
                   child: FilledButton(
                     onPressed: _nextPage,
-                    style: FilledButton.styleFrom(
-                      shape: const StadiumBorder(),
-                    ),
+                    style: FilledButton.styleFrom(shape: const StadiumBorder()),
                     child: Text(
                       _currentPage == 3
                           ? 'Enter Kitchen'
@@ -351,8 +349,7 @@ class _SyncOnboardingScreenState extends ConsumerState<SyncOnboardingScreen> {
                 scheme,
                 icon: Icons.offline_bolt_outlined,
                 title: 'Local-First Performance',
-                description:
-                    'All your recipes, meal plans, and pantry lists live right on your device for instant offline access.',
+                description: 'All your recipes, meal plans, and pantry lists live right on your device for instant offline access.',
               ),
               const SizedBox(height: 16),
               _buildFeatureTile(
@@ -360,8 +357,7 @@ class _SyncOnboardingScreenState extends ConsumerState<SyncOnboardingScreen> {
                 scheme,
                 icon: Icons.microwave_outlined,
                 title: 'Hands-Free Cook Mode',
-                description:
-                    'Immersive step view with inline timers, TTS step narration, and on-device voice commands.',
+                description: 'Immersive step view with inline timers, TTS step narration, and on-device voice commands.',
               ),
               const SizedBox(height: 16),
               _buildFeatureTile(
@@ -369,8 +365,7 @@ class _SyncOnboardingScreenState extends ConsumerState<SyncOnboardingScreen> {
                 scheme,
                 icon: Icons.sync_outlined,
                 title: 'Real-Time Household Sync',
-                description:
-                    'Optionally connect your Vercel serverless backend to sync family recipes across all devices.',
+                description: 'Optionally connect your Vercel serverless backend to sync family recipes across all devices.',
               ),
               const SizedBox(height: 24),
               Container(
@@ -438,8 +433,7 @@ class _SyncOnboardingScreenState extends ConsumerState<SyncOnboardingScreen> {
                 scheme,
                 icon: Icons.search_outlined,
                 title: 'Multi-Rule Search & Scaling',
-                description:
-                    'Filter by ingredients, cook time, ratings, or tags. Scale servings dynamically with automatic unit conversion.',
+                description: 'Filter by ingredients, cook time, ratings, or tags. Scale servings dynamically with automatic unit conversion.',
               ),
               const SizedBox(height: 16),
               _buildFeatureTile(
@@ -447,8 +441,7 @@ class _SyncOnboardingScreenState extends ConsumerState<SyncOnboardingScreen> {
                 scheme,
                 icon: Icons.merge_type_outlined,
                 title: 'Fuzzy Duplicate Resolution',
-                description:
-                    'Levenshtein title & Jaccard ingredient matching flags duplicate recipes so you can merge them cleanly.',
+                description: 'Levenshtein title & Jaccard ingredient matching flags duplicate recipes so you can merge them cleanly.',
               ),
               const SizedBox(height: 16),
               _buildFeatureTile(
@@ -456,8 +449,7 @@ class _SyncOnboardingScreenState extends ConsumerState<SyncOnboardingScreen> {
                 scheme,
                 icon: Icons.center_focus_strong_outlined,
                 title: 'On-Device OCR & Web Clipper',
-                description:
-                    'Import from web URLs, Paprika exports, or snap a photo of a recipe card for instant on-device text recognition.',
+                description: 'Import from web URLs, Paprika exports, or snap a photo of a recipe card for instant on-device text recognition.',
               ),
               const SizedBox(height: 16),
               _buildFeatureTile(
@@ -465,8 +457,7 @@ class _SyncOnboardingScreenState extends ConsumerState<SyncOnboardingScreen> {
                 scheme,
                 icon: Icons.share_outlined,
                 title: 'System Share & Export Options',
-                description:
-                    'Share recipes directly from any app, or export your library as Markdown, JSON, CSV, or encrypted backup.',
+                description: 'Share recipes directly from any app, or export your library as Markdown, JSON, CSV, or encrypted backup.',
               ),
             ],
           ),
@@ -669,8 +660,7 @@ class _SyncOnboardingScreenState extends ConsumerState<SyncOnboardingScreen> {
                 scheme,
                 icon: Icons.mic_outlined,
                 title: 'Microphone for Voice Control',
-                description:
-                    'Enables hands-free voice macros like "Next step", "Read ingredients", or "Set timer for 10 minutes" while cooking.',
+                description: 'Enables hands-free voice macros like "Next step", "Read ingredients", or "Set timer for 10 minutes" while cooking.',
                 status: _micGranted ? 'Granted' : 'Optional',
                 isGranted: _micGranted,
               ),
@@ -680,8 +670,7 @@ class _SyncOnboardingScreenState extends ConsumerState<SyncOnboardingScreen> {
                 scheme,
                 icon: Icons.alarm_outlined,
                 title: 'Exact Alarms & Cooking Timers',
-                description:
-                    'Rings cooking timer alerts at the exact second even when your device is locked or in do-not-disturb mode.',
+                description: 'Rings cooking timer alerts at the exact second even when your device is locked or in do-not-disturb mode.',
                 status: _notificationsRequested ? 'Requested' : 'Optional',
                 isGranted: _notificationsRequested,
               ),
@@ -691,8 +680,7 @@ class _SyncOnboardingScreenState extends ConsumerState<SyncOnboardingScreen> {
                 scheme,
                 icon: Icons.notifications_active_outlined,
                 title: 'Notifications',
-                description:
-                    'Notifies you when cooking timers complete or family members update the grocery list.',
+                description: 'Notifies you when cooking timers complete or family members update the grocery list.',
                 status: _notificationsRequested ? 'Requested' : 'Optional',
                 isGranted: _notificationsRequested,
               ),

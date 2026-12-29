@@ -1,4 +1,5 @@
 import 'dart:convert';
+
 import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';
 
@@ -7,10 +8,7 @@ import 'app_database.dart';
 /// Helper to pre-populate starter sample recipes into the local SQLite
 /// database on fresh installs so new users see immediate recipes in their box.
 class SampleRecipes {
-  static Future<void> seedIfEmpty(
-    AppDatabase db,
-    String householdId,
-  ) async {
+  static Future<void> seedIfEmpty(AppDatabase db, String householdId) async {
     final existing = await db.recipesDao.getRecipes(householdId);
     if (existing.isNotEmpty) return;
 

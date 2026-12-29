@@ -67,10 +67,9 @@ class RecipesDao extends DatabaseAccessor<AppDatabase> with _$RecipesDaoMixin {
           .watch();
 
   Future<List<Recipe>> getRecipes(String householdId) =>
-      (select(recipes)
-            ..where(
-              (t) => t.householdId.equals(householdId) & t.deletedAt.isNull(),
-            ))
+      (select(recipes)..where(
+            (t) => t.householdId.equals(householdId) & t.deletedAt.isNull(),
+          ))
           .get();
 
   Stream<Recipe?> watchRecipe(String id) =>
