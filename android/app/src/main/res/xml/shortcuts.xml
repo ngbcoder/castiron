@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Google Assistant App Actions entry point. Castiron exposes its
+         cooking features so users can say things like
+         "Hey Google, open Castiron" or "Hey Google, show my recipes in
+         Castiron". The Flutter side routes the resulting deep link. -->
+    <capability android:name="actions.intent.OPEN_APP_FEATURE">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.hoid.castiron"
+            android:targetClass="com.hoid.castiron.MainActivity">
+            <url-template android:value="castiron://assistant?feature={feature}" />
+            <parameter android:name="feature" android:key="feature" />
+        </intent>
+    </capability>
+</shortcuts>

@@ -390,6 +390,24 @@ class _InviteLinkGateState extends ConsumerState<InviteLinkGate> {
       return;
     }
 
+    // Google Assistant App Actions entry point.
+    if (uri.scheme == 'castiron' && uri.host == 'assistant') {
+      final feature = uri.queryParameters['feature'];
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              feature == null || feature.isEmpty
+                  ? 'Opened from Google Assistant'
+                  : 'Opened from Google Assistant: $feature',
+            ),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+      return;
+    }
+
     final code = extractInviteCode(uri);
     if (code == null) return;
 

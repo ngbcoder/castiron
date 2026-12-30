@@ -90,6 +90,11 @@
             android:exported="false"/>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
+        <!-- Google Assistant App Actions: exposes Castiron capabilities to
+             the Assistant. See res/xml/shortcuts.xml. -->
+        <meta-data
+            android:name="com.google.android.actions"
+            android:resource="@xml/shortcuts" />
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
