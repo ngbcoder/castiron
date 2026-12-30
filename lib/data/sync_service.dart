@@ -97,6 +97,9 @@ class SyncService {
       final existingRecipeIds = await (db.select(db.recipes).map((r) => r.id))
           .get();
       final validRecipeIds = <String>{...existingRecipeIds};
+      final existingCookbookIds =
+          await (db.select(db.cookbooks).map((c) => c.id)).get();
+      final validCookbookIds = <String>{...existingCookbookIds};
       for (final rawRecipe in incomingRecipes) {
         if (rawRecipe is Map<String, dynamic>) {
           final id = rawRecipe['id'] as String?;
@@ -106,7 +109,12 @@ class SyncService {
             id: Value(id),
             householdId: Value(rawRecipe['householdId'] ?? householdId),
             title: Value(rawRecipe['title'] ?? 'Untitled'),
-            cookbookId: Value(rawRecipe['cookbookId']),
+            cookbookId: Value(
+              (rawRecipe['cookbookId'] as String?) != null &&
+                      validCookbookIds.contains(rawRecipe['cookbookId'])
+                  ? rawRecipe['cookbookId'] as String
+                  : null,
+            ),
             servings: Value(rawRecipe['servings'] ?? 4),
             prepTimeMinutes: Value(rawRecipe['prepTimeMinutes'] ?? 0),
             cookTimeMinutes: Value(rawRecipe['cookTimeMinutes'] ?? 0),
