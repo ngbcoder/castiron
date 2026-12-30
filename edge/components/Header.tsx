@@ -51,6 +51,18 @@ export default function Header() {
           >
             Pantry
           </Link>
+          <Link
+            href="/invite"
+            className="hover:text-[#C85A32] transition-colors"
+          >
+            Invite
+          </Link>
+          <Link
+            href="/admin"
+            className="hover:text-[#C85A32] transition-colors"
+          >
+            Admin
+          </Link>
           {!isPending &&
             (user ? (
               <>

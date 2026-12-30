@@ -18,11 +18,13 @@ class CreatedInvite {
     required this.code,
     required this.householdId,
     required this.joinUrl,
+    this.emailed = false,
   });
 
   final String code;
   final String householdId;
   final String joinUrl;
+  final bool emailed;
 }
 
 /// Calls the edge API's household invite/join endpoints with the signed-in
@@ -45,6 +47,25 @@ class HouseholdService {
       code: body['code'] as String? ?? '',
       householdId: body['householdId'] as String? ?? householdId,
       joinUrl: body['joinUrl'] as String? ?? '',
+      emailed: body['emailed'] as bool? ?? false,
+    );
+  }
+
+  Future<CreatedInvite> createEmailInvite({
+    required String accessToken,
+    required String householdId,
+    required String email,
+    required String syncBaseUrl,
+  }) async {
+    final body = await _post('$syncBaseUrl/api/household/invite-email', accessToken, {
+      'householdId': householdId,
+      'email': email,
+    });
+    return CreatedInvite(
+      code: body['code'] as String? ?? '',
+      householdId: body['householdId'] as String? ?? householdId,
+      joinUrl: body['joinUrl'] as String? ?? '',
+      emailed: body['emailed'] as bool? ?? false,
     );
   }
 
